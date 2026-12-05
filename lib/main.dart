@@ -66,10 +66,16 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
       GoRoute(path: '/', builder: (_, _) => const HomeScreen()),
       GoRoute(
         path: '/lists/:id',
-        builder: (_, state) => ListDetailScreen(
-          listId: state.pathParameters['id']!,
-          listName: state.extra as String? ?? 'Lista',
-        ),
+        builder: (context, state) {
+          final listId = state.pathParameters['id']!;
+          final listName = state.extra as String? ?? 'Lista';
+          final repository = context.read<NexusRepository>();
+
+          return ChangeNotifierProvider(
+            create: (_) => ListDetailViewModel(repository)..load(listId),
+            child: ListDetailScreen(listId: listId, listName: listName),
+          );
+        },
       ),
     ],
   );
