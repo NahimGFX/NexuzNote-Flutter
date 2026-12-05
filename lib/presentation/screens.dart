@@ -2,20 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/repository.dart';
 import '../domain/models.dart';
 import 'view_models.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key, required this.createAccount});
+
   final bool createAccount;
+
   @override
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
 class _SignInScreenState extends State<SignInScreen> {
   final form = GlobalKey<FormState>();
-  final email = TextEditingController(), password = TextEditingController();
+  final email = TextEditingController();
+  final password = TextEditingController();
+
   @override
   void dispose() {
     email.dispose();
@@ -26,6 +29,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<SessionViewModel>();
+
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
@@ -65,7 +69,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         labelText: 'Correo electrónico',
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
-                      validator: (v) => v != null && v.contains('@')
+                      validator: (value) => value != null && value.contains('@')
                           ? null
                           : 'Ingresa un correo válido',
                     ),
@@ -78,7 +82,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         labelText: 'Contraseña',
                         prefixIcon: Icon(Icons.lock_outline),
                       ),
-                      validator: (v) => v != null && v.length >= 6
+                      validator: (value) => value != null && value.length >= 6
                           ? null
                           : 'Usa al menos 6 caracteres',
                     ),
@@ -107,7 +111,10 @@ class _SignInScreenState extends State<SignInScreen> {
                                         password.text,
                                         create: widget.createAccount,
                                       );
-                                  if (ok && context.mounted) context.go('/');
+
+                                  if (ok && context.mounted) {
+                                    context.go('/');
+                                  }
                                 }
                               },
                         child: vm.busy
@@ -142,6 +149,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
@@ -156,43 +164,53 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _newList() async {
-    final c = TextEditingController();
+    final controller = TextEditingController();
+
     final name = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Nueva lista'),
         content: TextField(
-          controller: c,
+          controller: controller,
           autofocus: true,
           decoration: const InputDecoration(labelText: 'Nombre'),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, c.text.trim()),
+            onPressed: () =>
+                Navigator.pop(dialogContext, controller.text.trim()),
             child: const Text('Crear'),
           ),
         ],
       ),
     );
+
     if (name != null && name.isNotEmpty && mounted) {
       try {
         await context.read<CatalogViewModel>().createList(name);
-      } catch (e) {
-        if (mounted) _showError('$e');
+      } catch (error) {
+        if (mounted) {
+          _showError('$error');
+        }
       }
     }
+
+    controller.dispose();
   }
 
-  void _showError(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _showError(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<CatalogViewModel>();
     final wide = MediaQuery.sizeOf(context).width > 700;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('NexusNote'),
@@ -201,7 +219,9 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: 'Cerrar sesión',
             onPressed: () async {
               await context.read<SessionViewModel>().signOut();
-              if (context.mounted) context.go('/login');
+              if (context.mounted) {
+                context.go('/login');
+              }
             },
             icon: const Icon(Icons.logout),
           ),
@@ -223,7 +243,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
-            Text('Consulta tus productos y listas desde la nube.'),
+            const Text('Consulta tus productos y listas desde la nube.'),
             const SizedBox(height: 24),
             if (vm.loading)
               const Center(
@@ -271,7 +291,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   spacing: 12,
                   runSpacing: 12,
                   children: vm.lists
-                      .map((l) => SizedBox(width: 320, child: _listCard(l)))
+                      .map(
+                        (list) => SizedBox(width: 320, child: _listCard(list)),
+                      )
                       .toList(),
                 )
               else
@@ -301,22 +323,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _listCard(ShoppingList l) => Card(
-    child: ListTile(
-      leading: CircleAvatar(child: Text(l.icon)),
-      title: Text(l.name),
-      subtitle: const Text('Lista de compras'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push('/lists/${l.id}', extra: l.name),
-    ),
-  );
-  Widget _productCard(Product p) => Card(
-    child: ListTile(
-      leading: Text(p.emoji, style: const TextStyle(fontSize: 24)),
-      title: Text(p.name),
-      subtitle: const Text('Producto del catálogo'),
-    ),
-  );
+  Widget _listCard(ShoppingList list) {
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(child: Text(list.icon)),
+        title: Text(list.name),
+        subtitle: const Text('Lista de compras'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push('/lists/${list.id}', extra: list.name),
+      ),
+    );
+  }
+
+  Widget _productCard(Product product) {
+    return Card(
+      child: ListTile(
+        leading: Text(product.emoji, style: const TextStyle(fontSize: 24)),
+        title: Text(product.name),
+        subtitle: const Text('Producto del catálogo'),
+      ),
+    );
+  }
 }
 
 class ListDetailScreen extends StatefulWidget {
@@ -325,49 +352,36 @@ class ListDetailScreen extends StatefulWidget {
     required this.listId,
     required this.listName,
   });
-  final String listId, listName;
+
+  final String listId;
+  final String listName;
+
   @override
   State<ListDetailScreen> createState() => _ListDetailScreenState();
 }
 
 class _ListDetailScreenState extends State<ListDetailScreen> {
-  bool loading = true;
-  String? error;
-  List<ListItem> items = [];
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      loading = true;
-      error = null;
-    });
-    try {
-      items = await context.read<NexusRepository>().items(widget.listId);
-    } catch (e) {
-      error = '$e';
-    } finally {
-      if (mounted) setState(() => loading = false);
-    }
+  Future<void> _load() {
+    return context.read<ListDetailViewModel>().load(widget.listId);
   }
 
   Future<void> _add() async {
     final catalog = context.read<CatalogViewModel>();
+
     if (catalog.products.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('No hay productos remotos para agregar.')),
       );
       return;
     }
+
     Product selected = catalog.products.first;
-    final qty = TextEditingController(text: '1');
+    final quantityController = TextEditingController(text: '1');
+
     final result = await showDialog<(Product, int)>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, refresh) => AlertDialog(
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, refresh) => AlertDialog(
           title: const Text('Agregar producto'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -375,15 +389,22 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
               DropdownButtonFormField<Product>(
                 initialValue: selected,
                 items: catalog.products
-                    .map((p) => DropdownMenuItem(value: p, child: Text(p.name)))
+                    .map(
+                      (product) => DropdownMenuItem(
+                        value: product,
+                        child: Text(product.name),
+                      ),
+                    )
                     .toList(),
-                onChanged: (v) {
-                  if (v != null) refresh(() => selected = v);
+                onChanged: (value) {
+                  if (value != null) {
+                    refresh(() => selected = value);
+                  }
                 },
                 decoration: const InputDecoration(labelText: 'Producto'),
               ),
               TextField(
-                controller: qty,
+                controller: quantityController,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(labelText: 'Cantidad'),
               ),
@@ -391,13 +412,15 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancelar'),
             ),
             FilledButton(
               onPressed: () {
-                final n = int.tryParse(qty.text);
-                if (n != null && n > 0) Navigator.pop(ctx, (selected, n));
+                final quantity = int.tryParse(quantityController.text);
+                if (quantity != null && quantity > 0) {
+                  Navigator.pop(dialogContext, (selected, quantity));
+                }
               },
               child: const Text('Agregar'),
             ),
@@ -405,87 +428,100 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
         ),
       ),
     );
-    if (!mounted) return;
-    if (result != null) {
-      final repository = context.read<NexusRepository>();
-      final messenger = ScaffoldMessenger.of(context);
-      try {
-        await repository.addItem(widget.listId, result.$1.id, result.$2);
-        await _load();
-      } catch (e) {
-        if (mounted) {
-          messenger.showSnackBar(SnackBar(content: Text(e.toString())));
-        }
+
+    quantityController.dispose();
+
+    if (!mounted || result == null) {
+      return;
+    }
+
+    final viewModel = context.read<ListDetailViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      await viewModel.addItem(widget.listId, result.$1.id, result.$2);
+    } catch (error) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.listName)),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: _add,
-      icon: const Icon(Icons.add),
-      label: const Text('Agregar'),
-    ),
-    body: RefreshIndicator(
-      onRefresh: _load,
-      child: loading
-          ? const Center(child: CircularProgressIndicator())
-          : error != null
-          ? ListView(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.cloud_off),
-                      Text('Error: $error'),
-                      TextButton(
-                        onPressed: _load,
-                        child: const Text('Reintentar'),
-                      ),
-                    ],
+  Widget build(BuildContext context) {
+    final vm = context.watch<ListDetailViewModel>();
+
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.listName)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _add,
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar'),
+      ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: vm.loading
+            ? const Center(child: CircularProgressIndicator())
+            : vm.error != null
+            ? ListView(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        const Icon(Icons.cloud_off),
+                        Text('Error: ${vm.error}'),
+                        TextButton(
+                          onPressed: _load,
+                          child: const Text('Reintentar'),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            )
-          : items.isEmpty
-          ? ListView(
-              children: [
-                SizedBox(
-                  height: 240,
-                  child: Center(
-                    child: Text('Esta lista aún no tiene productos.'),
+                ],
+              )
+            : vm.items.isEmpty
+            ? ListView(
+                children: const [
+                  SizedBox(
+                    height: 240,
+                    child: Center(
+                      child: Text('Esta lista aún no tiene productos.'),
+                    ),
                   ),
-                ),
-              ],
-            )
-          : ListView.builder(
-              itemCount: items.length,
-              itemBuilder: (ctx, i) {
-                final item = items[i];
-                return CheckboxListTile(
-                  value: item.purchased,
-                  title: Text(item.productName),
-                  subtitle: Text('Cantidad: ${item.quantity}'),
-                  onChanged: (value) async {
-                    final repository = context.read<NexusRepository>();
-                    final messenger = ScaffoldMessenger.of(context);
-                    try {
-                      await repository.markPurchased(item.id, value ?? false);
-                      await _load();
-                    } catch (e) {
-                      if (mounted) {
-                        messenger.showSnackBar(
-                          SnackBar(content: Text(e.toString())),
+                ],
+              )
+            : ListView.builder(
+                itemCount: vm.items.length,
+                itemBuilder: (context, index) {
+                  final item = vm.items[index];
+
+                  return CheckboxListTile(
+                    value: item.purchased,
+                    title: Text(item.productName),
+                    subtitle: Text('Cantidad: ${item.quantity}'),
+                    onChanged: (value) async {
+                      final viewModel = context.read<ListDetailViewModel>();
+                      final messenger = ScaffoldMessenger.of(context);
+
+                      try {
+                        await viewModel.markPurchased(
+                          widget.listId,
+                          item.id,
+                          value ?? false,
                         );
+                      } catch (error) {
+                        if (mounted) {
+                          messenger.showSnackBar(
+                            SnackBar(content: Text(error.toString())),
+                          );
+                        }
                       }
-                    }
-                  },
-                );
-              },
-            ),
-    ),
-  );
+                    },
+                  );
+                },
+              ),
+      ),
+    );
+  }
 }

@@ -82,3 +82,42 @@ class CatalogViewModel extends ChangeNotifier {
     await load();
   }
 }
+
+class ListDetailViewModel extends ChangeNotifier {
+  ListDetailViewModel(this.repository);
+
+  final NexusRepository repository;
+
+  List<ListItem> items = [];
+  bool loading = false;
+  String? error;
+
+  Future<void> load(String listId) async {
+    loading = true;
+    error = null;
+    notifyListeners();
+
+    try {
+      items = await repository.items(listId);
+    } catch (e) {
+      error = e.toString().replaceFirst('Exception: ', '');
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> addItem(String listId, String productId, int quantity) async {
+    await repository.addItem(listId, productId, quantity);
+    await load(listId);
+  }
+
+  Future<void> markPurchased(
+    String listId,
+    String itemId,
+    bool purchased,
+  ) async {
+    await repository.markPurchased(itemId, purchased);
+    await load(listId);
+  }
+}
