@@ -26,7 +26,12 @@ class ApiService {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           final token = await this.storage.read(key: 'access_token');
-          options.headers['Authorization'] = 'Bearer ${token ?? anonKey}';
+
+          if (token == null || token.isEmpty) {
+            options.headers.remove('Authorization');
+          } else {
+            options.headers['Authorization'] = 'Bearer $token';
+          }
           handler.next(options);
         },
       ),
