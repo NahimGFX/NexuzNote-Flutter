@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/catalog_error.dart';
 import '../data/repository.dart';
 import '../data/api_service.dart';
 import '../domain/models.dart';
@@ -53,24 +54,40 @@ class SessionViewModel extends ChangeNotifier {
 
 class CatalogViewModel extends ChangeNotifier {
   CatalogViewModel(this.repository);
+
   final NexusRepository repository;
+
   List<Product> products = [];
   List<ShoppingList> lists = [];
+
   bool loading = false;
+  bool saving = false;
+
   String? error;
+
   Future<void> load() async {
+    if (loading || saving) return;
+
+    await _fetchCatalog();
+  }
+
+  Future<void> _fetchCatalog() async {
     loading = true;
     error = null;
     notifyListeners();
+
     try {
       final result = await Future.wait([
         repository.products(),
         repository.lists(),
       ]);
+
       products = result[0] as List<Product>;
       lists = result[1] as List<ShoppingList>;
     } catch (e) {
-      error = e.toString().replaceFirst('Exception: ', '');
+      products = [];
+      lists = [];
+      error = CatalogError.message(e);
     } finally {
       loading = false;
       notifyListeners();
@@ -78,8 +95,32 @@ class CatalogViewModel extends ChangeNotifier {
   }
 
   Future<void> createList(String name) async {
-    await repository.createList(name);
-    await load();
+    if (saving || loading) {
+      throw Exception('Hay una operación en proceso.');
+    }
+
+    final cleanName = name.trim();
+
+    if (cleanName.isEmpty) {
+      throw Exception('Ingresa un nombre para la lista.');
+    }
+
+    if (cleanName.length > 80) {
+      throw Exception('El nombre no puede superar los 80 caracteres.');
+    }
+
+    saving = true;
+    notifyListeners();
+
+    try {
+      await repository.createList(cleanName);
+      await _fetchCatalog();
+    } catch (e) {
+      throw Exception(CatalogError.message(e));
+    } finally {
+      saving = false;
+      notifyListeners();
+    }
   }
 }
 
