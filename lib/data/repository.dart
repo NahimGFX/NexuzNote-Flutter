@@ -33,14 +33,17 @@ class NexusRepository {
     query:
         'select=id,list_id,product_id,quantity,is_purchased,products(name)&list_id=eq.$listId&order=id.desc',
   )).map((e) => ListItem.fromJson(Map<String, dynamic>.from(e))).toList();
-  Future<void> createList(String name) =>
-      api.insert('shopping_lists', {'name': name});
+
+  Future<void> createList(String name, {String icon = '🛒'}) {
+    return api.insert('shopping_lists', {'name': name, 'icon': icon});
+  }
 
   Future<void> addItem(
     String listId,
     String productId,
     int quantity,
   ) =>
+
       api.insert('shopping_list_items', {
         'list_id': listId,
         'product_id': productId,

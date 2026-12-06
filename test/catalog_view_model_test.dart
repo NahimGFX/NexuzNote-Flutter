@@ -33,9 +33,11 @@ class FakeNexusRepository extends NexusRepository {
     return List<ShoppingList>.of(fakeLists);
   }
 
-  @override
-  Future<void> createList(String name) async {
-    fakeLists.add(ShoppingList(id: '${fakeLists.length + 1}', name: name));
+   @override
+  Future<void> createList(String name, {String icon = '🛒'}) async {
+    fakeLists.add(
+      ShoppingList(id: '${fakeLists.length + 1}', name: name, icon: icon),
+    );
   }
 }
 
