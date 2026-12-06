@@ -360,11 +360,13 @@ class _HomeScreenState extends State<HomeScreen> {
               color: Colors.white.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.shopping_cart_outlined,
-              color: Colors.white,
-              size: 38,
-            ),
+            child: const ExcludeSemantics(
+  child: Icon(
+    Icons.shopping_cart_outlined,
+    color: Colors.white,
+    size: 38,
+  ),
+)
           ),
         ],
       ),
@@ -459,7 +461,8 @@ class _HomeScreenState extends State<HomeScreen> {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: const Text('Ver lista de compras'),
+       subtitle: const Text('Ver lista de compras'),
+        minTileHeight: 72,
         trailing: Icon(Icons.chevron_right, color: colors.primary),
         onTap: () async {
           await context.push('/lists/${list.id}', extra: list.name);
@@ -470,16 +473,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _productCard(Product product) {
-    final colors = Theme.of(context).colorScheme;
+  
+Widget _productCard(Product product) {
+  final colors = Theme.of(context).colorScheme;
 
-    return Card(
+  return Semantics(
+    container: true,
+    label: 'Producto del catálogo: ${product.name}',
+    excludeSemantics: true,
+    child: Card(
       elevation: 0,
       margin: EdgeInsets.zero,
       color: colors.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: colors.outlineVariant),
+        side: BorderSide(
+          color: colors.outlineVariant,
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -489,16 +499,24 @@ class _HomeScreenState extends State<HomeScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: colors.primaryContainer.withValues(alpha: 0.55),
+                color: colors.primaryContainer.withValues(
+                  alpha: 0.55,
+                ),
                 shape: BoxShape.circle,
               ),
-              child: Text(product.emoji, style: const TextStyle(fontSize: 30)),
+              child: Text(
+                product.emoji,
+                style: const TextStyle(fontSize: 30),
+              ),
             ),
             const SizedBox(height: 12),
             Text(
               product.name,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+              ),
             ),
             const SizedBox(height: 5),
             Text(
@@ -509,8 +527,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _emptyState({
     required IconData icon,
@@ -808,41 +827,59 @@ class _HomeScreenState extends State<HomeScreen> {
                             )
                           // Estado con datos.
                           else ...[
-                            Row(
+                                                  
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final cards = [
+                              _summaryCard(
+                                icon: Icons.list_alt_outlined,
+                                title: 'Mis listas',
+                                total: vm.lists.length,
+                              ),
+                              _summaryCard(
+                                icon: Icons.inventory_2_outlined,
+                                title: 'Productos',
+                                total: vm.products.length,
+                              ),
+                            ];
+
+                            if (constraints.maxWidth < 320) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  cards[0],
+                                  const SizedBox(height: 12),
+                                  cards[1],
+                                ],
+                              );
+                            }
+
+                            return Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: _summaryCard(
-                                    icon: Icons.list_alt_outlined,
-                                    title: 'Mis listas',
-                                    total: vm.lists.length,
-                                  ),
-                                ),
+                                Expanded(child: cards[0]),
                                 const SizedBox(width: 12),
-                                Expanded(
-                                  child: _summaryCard(
-                                    icon: Icons.inventory_2_outlined,
-                                    title: 'Productos',
-                                    total: vm.products.length,
-                                  ),
-                                ),
+                                Expanded(child: cards[1]),
                               ],
-                            ),
-                            const SizedBox(height: 28),
+                            );
+                          },
+                        ),
 
-                            _sectionTitle(
-                              'Mis listas de compras',
+                           const SizedBox(height: 36),
+
+                          _sectionTitle(
+                            'Mis listas de compras',
+                            vm.lists.length,
+                          ),
+                          const SizedBox(height: 20),
+
+                          if (vm.lists.isNotEmpty) ...[
+                            _listSearchField(
+                              filteredLists.length,
                               vm.lists.length,
                             ),
-                            const SizedBox(height: 14),
-
-                            if (vm.lists.isNotEmpty) ...[
-                              _listSearchField(
-                                filteredLists.length,
-                                vm.lists.length,
-                              ),
-                              const SizedBox(height: 16),
-                            ],
+                            const SizedBox(height: 20),
+                          ],
 
                             if (vm.lists.isEmpty)
                               _emptyState(
