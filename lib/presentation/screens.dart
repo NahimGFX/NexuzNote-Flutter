@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
+import '../domain/catalog/product_filter.dart';
+
 import '../domain/models.dart';
 import 'view_models.dart';
 
@@ -158,6 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   String _searchQuery = '';
+  ProductOrder _productOrder = ProductOrder.ascending;
   bool _creatingList = false;
 
   @override
@@ -533,34 +536,86 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _searchField() {
-    return TextField(
-      controller: _searchController,
-      onChanged: (value) {
-        setState(() {
-          _searchQuery = value;
-        });
-      },
-      decoration: InputDecoration(
-        labelText: 'Buscar productos',
-        hintText: 'Ej. Arroz, leche, pan...',
-        prefixIcon: const Icon(Icons.search),
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                tooltip: 'Limpiar búsqueda',
-                onPressed: () {
-                  _searchController.clear();
-
-                  setState(() {
-                    _searchQuery = '';
-                  });
-                },
-                icon: const Icon(Icons.close),
-              )
-            : null,
-        filled: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-      ),
+  Widget _searchField(int totalResults, int totalProducts) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _searchController,
+          onChanged: (value) {
+            setState(() {
+              _searchQuery = value;
+            });
+          },
+          decoration: InputDecoration(
+            labelText: 'Buscar productos',
+            hintText: 'Ej. Arroz, leche, pan...',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Limpiar búsqueda',
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {
+                        _searchQuery = '';
+                      });
+                    },
+                    icon: const Icon(Icons.close),
+                  )
+                : null,
+            filled: true,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<ProductOrder>(
+          initialValue: _productOrder,
+          decoration: InputDecoration(
+            labelText: 'Ordenar productos',
+            prefixIcon: const Icon(Icons.filter_list),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: ProductOrder.ascending,
+              child: Text('Ascendente (A-Z)'),
+            ),
+            DropdownMenuItem(
+              value: ProductOrder.descending,
+              child: Text('Descendente (Z-A)'),
+            ),
+          ],
+          onChanged: (value) {
+            if (value != null) {
+              setState(() {
+                _productOrder = value;
+              });
+            }
+          },
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              '$totalResults de $totalProducts productos',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            TextButton.icon(
+              onPressed: () {
+                _searchController.clear();
+                setState(() {
+                  _searchQuery = '';
+                  _productOrder = ProductOrder.ascending;
+                });
+              },
+              icon: const Icon(Icons.restart_alt),
+              label: const Text('Restablecer'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -569,11 +624,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final vm = context.watch<CatalogViewModel>();
     final colors = Theme.of(context).colorScheme;
 
-    final filteredProducts = vm.products.where((product) {
-      return product.name.toLowerCase().contains(
-        _searchQuery.trim().toLowerCase(),
-      );
-    }).toList();
+    final filteredProducts = ProductFilter.apply(
+      products: vm.products,
+      query: _searchQuery,
+      order: _productOrder,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -744,8 +799,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             const SizedBox(height: 14),
 
-                            _searchField(),
-                            const SizedBox(height: 18),
+                            _searchField(
+                              filteredProducts.length,
+                              vm.products.length,
+                            ),
 
                             if (vm.products.isEmpty)
                               _emptyState(
