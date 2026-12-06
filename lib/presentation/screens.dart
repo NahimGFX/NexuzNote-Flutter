@@ -155,192 +155,665 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  String _searchQuery = '';
+  bool _creatingList = false;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => context.read<CatalogViewModel>().load(),
-    );
-  }
 
-  Future<void> _newList() async {
-    final controller = TextEditingController();
-
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Nueva lista'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Nombre'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, controller.text.trim()),
-            child: const Text('Crear'),
-          ),
-        ],
-      ),
-    );
-
-    if (name != null && name.isNotEmpty && mounted) {
-      try {
-        await context.read<CatalogViewModel>().createList(name);
-      } catch (error) {
-        if (mounted) {
-          _showError('$error');
-        }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<CatalogViewModel>().load();
       }
-    }
-
-    controller.dispose();
-  }
-
-  void _showError(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    });
   }
 
   @override
-  Widget build(BuildContext context) {
-    final vm = context.watch<CatalogViewModel>();
-    final wide = MediaQuery.sizeOf(context).width > 700;
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('NexusNote'),
-        actions: [
-          IconButton(
-            tooltip: 'Cerrar sesión',
-            onPressed: () async {
-              await context.read<SessionViewModel>().signOut();
-              if (context.mounted) {
-                context.go('/login');
-              }
-            },
-            icon: const Icon(Icons.logout),
+  Future<void> _newList() async {
+    if (_creatingList) return;
+
+    final formKey = GlobalKey<FormState>();
+    String listName = '';
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          icon: const Icon(Icons.shopping_cart_outlined),
+          title: const Text('Nueva lista de compras'),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              autofocus: true,
+              maxLength: 60,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Nombre de la lista',
+                hintText: 'Ej. Compras de la semana',
+                prefixIcon: Icon(Icons.edit_outlined),
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (value) {
+                listName = value.trim();
+              },
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Ingresa un nombre para la lista';
+                }
+
+                return null;
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(dialogContext, listName);
+                }
+              },
+              child: const Text('Crear lista'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || name == null || name.isEmpty) {
+      return;
+    }
+
+    setState(() {
+      _creatingList = true;
+    });
+
+    final vm = context.read<CatalogViewModel>();
+
+    try {
+      await vm.createList(name);
+
+      if (!mounted) return;
+
+      if (vm.error != null) {
+        _showMessage('Lista creada. No se pudo actualizar el catálogo.');
+      } else {
+        _showMessage('Lista creada correctamente.');
+      }
+    } catch (error) {
+      if (mounted) {
+        _showMessage('No se pudo crear la lista: $error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _creatingList = false;
+        });
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _signOut() async {
+    try {
+      await context.read<SessionViewModel>().signOut();
+
+      if (mounted) {
+        context.go('/login');
+      }
+    } catch (error) {
+      if (mounted) {
+        _showMessage('No se pudo cerrar sesión.');
+      }
+    }
+  }
+
+  Widget _welcomeCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF205D45), Color(0xFF39745A)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'TU ORGANIZADOR DE COMPRAS',
+                  style: TextStyle(
+                    color: Color(0xFFC7EDDB),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '¡Bienvenido a NexusNote!',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Planifica tus compras y organiza tus listas '
+                  'en un solo lugar.',
+                  style: TextStyle(color: Color(0xFFE1F4E8), height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.shopping_cart_outlined,
+              color: Colors.white,
+              size: 38,
+            ),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _newList,
-        icon: const Icon(Icons.add),
-        label: const Text('Nueva lista'),
+    );
+  }
+
+  Widget _summaryCard({
+    required IconData icon,
+    required String title,
+    required int total,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.outlineVariant),
       ),
-      body: RefreshIndicator(
-        onRefresh: vm.load,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Organiza tus compras',
-              style: Theme.of(context).textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: colors.onPrimaryContainer, size: 26),
             ),
-            const SizedBox(height: 6),
-            const Text('Consulta tus productos y listas desde la nube.'),
-            const SizedBox(height: 24),
-            if (vm.loading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: CircularProgressIndicator(),
-                ),
+            const SizedBox(height: 12),
+            Text(
+              '$total',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colors.primary,
               ),
-            if (vm.error != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.cloud_off_outlined, size: 36),
-                      const SizedBox(height: 8),
-                      Text(
-                        'No se pudieron cargar los datos: ${vm.error}',
-                        textAlign: TextAlign.center,
-                      ),
-                      TextButton.icon(
-                        onPressed: vm.load,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Reintentar'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            if (!vm.loading && vm.error == null) ...[
-              Text(
-                'Mis listas (${vm.lists.length})',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              if (vm.lists.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text('Aún no hay listas. Crea una para comenzar.'),
-                  ),
-                ),
-              if (wide)
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: vm.lists
-                      .map(
-                        (list) => SizedBox(width: 320, child: _listCard(list)),
-                      )
-                      .toList(),
-                )
-              else
-                ...vm.lists.map(_listCard),
-              const SizedBox(height: 28),
-              Text('Productos', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              if (vm.products.isEmpty)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text('No hay productos en el catálogo remoto.'),
-                  ),
-                ),
-              if (wide)
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: vm.products.map(_productCard).toList(),
-                )
-              else
-                ...vm.products.map(_productCard),
-            ],
+            ),
+            const SizedBox(height: 4),
+            Text(title, style: Theme.of(context).textTheme.bodyMedium),
           ],
         ),
       ),
     );
   }
 
+  Widget _sectionTitle(String title, int total) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Chip(label: Text('$total'), visualDensity: VisualDensity.compact),
+      ],
+    );
+  }
+
   Widget _listCard(ShoppingList list) {
+    final colors = Theme.of(context).colorScheme;
+
     return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: colors.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
       child: ListTile(
-        leading: CircleAvatar(child: Text(list.icon)),
-        title: Text(list.name),
-        subtitle: const Text('Lista de compras'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.push('/lists/${list.id}', extra: list.name),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 10,
+        ),
+        leading: CircleAvatar(
+          radius: 24,
+          backgroundColor: colors.primaryContainer,
+          child: Text(list.icon, style: const TextStyle(fontSize: 23)),
+        ),
+        title: Text(
+          list.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: const Text('Ver lista de compras'),
+        trailing: Icon(Icons.chevron_right, color: colors.primary),
+        onTap: () {
+          context.push('/lists/${list.id}', extra: list.name);
+        },
       ),
     );
   }
 
   Widget _productCard(Product product) {
+    final colors = Theme.of(context).colorScheme;
+
     return Card(
-      child: ListTile(
-        leading: Text(product.emoji, style: const TextStyle(fontSize: 24)),
-        title: Text(product.name),
-        subtitle: const Text('Producto del catálogo'),
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.primaryContainer.withValues(alpha: 0.55),
+                shape: BoxShape.circle,
+              ),
+              child: Text(product.emoji, style: const TextStyle(fontSize: 30)),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              product.name,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              'Producto del catálogo',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyState({
+    required IconData icon,
+    required String title,
+    required String message,
+    VoidCallback? onAction,
+    String? actionLabel,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      color: colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            children: [
+              Icon(icon, size: 42, color: colors.primary),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text(message, textAlign: TextAlign.center),
+              if (onAction != null && actionLabel != null) ...[
+                const SizedBox(height: 16),
+                FilledButton.tonal(
+                  onPressed: onAction,
+                  child: Text(actionLabel),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _searchField() {
+    return TextField(
+      controller: _searchController,
+      onChanged: (value) {
+        setState(() {
+          _searchQuery = value;
+        });
+      },
+      decoration: InputDecoration(
+        labelText: 'Buscar productos',
+        hintText: 'Ej. Arroz, leche, pan...',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: _searchQuery.isNotEmpty
+            ? IconButton(
+                tooltip: 'Limpiar búsqueda',
+                onPressed: () {
+                  _searchController.clear();
+
+                  setState(() {
+                    _searchQuery = '';
+                  });
+                },
+                icon: const Icon(Icons.close),
+              )
+            : null,
+        filled: true,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<CatalogViewModel>();
+    final colors = Theme.of(context).colorScheme;
+
+    final filteredProducts = vm.products.where((product) {
+      return product.name.toLowerCase().contains(
+        _searchQuery.trim().toLowerCase(),
+      );
+    }).toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Icon(Icons.shopping_basket_outlined, color: colors.primary),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'NexusNote',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Actualizar datos',
+            onPressed: vm.loading || _creatingList ? null : vm.load,
+            icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            onPressed: _creatingList ? null : _signOut,
+            icon: const Icon(Icons.logout),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: vm.loading || vm.error != null || _creatingList
+            ? null
+            : _newList,
+        icon: _creatingList
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.add),
+        label: Text(_creatingList ? 'Creando...' : 'Nueva lista'),
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            if (!vm.loading && !_creatingList) {
+              await vm.load();
+            }
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1100),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final width = constraints.maxWidth;
+
+                      final listColumns = width >= 750
+                          ? 3
+                          : width >= 500
+                          ? 2
+                          : 1;
+
+                      final productColumns = width >= 900
+                          ? 4
+                          : width >= 600
+                          ? 3
+                          : width >= 340
+                          ? 2
+                          : 1;
+
+                      final listWidth =
+                          (width - (listColumns - 1) * 12) / listColumns;
+
+                      final productWidth =
+                          (width - (productColumns - 1) * 12) / productColumns;
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _welcomeCard(),
+                          const SizedBox(height: 24),
+
+                          // Estado de carga.
+                          if (vm.loading)
+                            const Padding(
+                              padding: EdgeInsets.all(40),
+                              child: Column(
+                                children: [
+                                  CircularProgressIndicator(),
+                                  SizedBox(height: 16),
+                                  Text('Cargando tus compras...'),
+                                ],
+                              ),
+                            )
+                          // Estado de error.
+                          else if (vm.error != null)
+                            _emptyState(
+                              icon: Icons.cloud_off_outlined,
+                              title: 'No se pudieron cargar los datos',
+                              message:
+                                  'Comprueba tu conexión a internet '
+                                  'e inténtalo nuevamente.',
+                              actionLabel: 'Reintentar',
+                              onAction: vm.load,
+                            )
+                          // Estado con datos.
+                          else ...[
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: _summaryCard(
+                                    icon: Icons.list_alt_outlined,
+                                    title: 'Mis listas',
+                                    total: vm.lists.length,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _summaryCard(
+                                    icon: Icons.inventory_2_outlined,
+                                    title: 'Productos',
+                                    total: vm.products.length,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 28),
+
+                            _sectionTitle(
+                              'Mis listas de compras',
+                              vm.lists.length,
+                            ),
+                            const SizedBox(height: 14),
+
+                            if (vm.lists.isEmpty)
+                              _emptyState(
+                                icon: Icons.shopping_cart_outlined,
+                                title: 'Todavía no tienes listas',
+                                message:
+                                    'Crea tu primera lista y empieza '
+                                    'a organizar tus compras.',
+                                actionLabel: 'Crear lista',
+                                onAction: _creatingList ? null : _newList,
+                              )
+                            else
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: vm.lists.map((list) {
+                                  return SizedBox(
+                                    width: listWidth,
+                                    child: _listCard(list),
+                                  );
+                                }).toList(),
+                              ),
+
+                            const SizedBox(height: 28),
+
+                            _sectionTitle(
+                              'Catálogo de productos',
+                              vm.products.length,
+                            ),
+                            const SizedBox(height: 14),
+
+                            _searchField(),
+                            const SizedBox(height: 18),
+
+                            if (vm.products.isEmpty)
+                              _emptyState(
+                                icon: Icons.inventory_2_outlined,
+                                title: 'Catálogo vacío',
+                                message:
+                                    'No hay productos disponibles '
+                                    'en el catálogo remoto.',
+                                actionLabel: 'Actualizar',
+                                onAction: _creatingList ? null : vm.load,
+                              )
+                            else if (filteredProducts.isEmpty)
+                              _emptyState(
+                                icon: Icons.search_off,
+                                title: 'Sin resultados',
+                                message:
+                                    'No encontramos productos '
+                                    'con esa búsqueda.',
+                                actionLabel: 'Limpiar búsqueda',
+                                onAction: () {
+                                  _searchController.clear();
+
+                                  setState(() {
+                                    _searchQuery = '';
+                                  });
+                                },
+                              )
+                            else
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: filteredProducts.map((product) {
+                                  return SizedBox(
+                                    width: productWidth,
+                                    child: _productCard(product),
+                                  );
+                                }).toList(),
+                              ),
+
+                            const SizedBox(height: 28),
+
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.cloud_done_outlined,
+                                  color: colors.primary,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                const Flexible(
+                                  child: Text(
+                                    'Datos consultados desde Supabase',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
