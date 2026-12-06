@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 
+import '../domain/catalog/list_filter.dart';
 import '../domain/catalog/product_filter.dart';
 
 import '../domain/models.dart';
@@ -159,8 +160,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
 
+  final TextEditingController _listSearchController = TextEditingController();
+
   String _searchQuery = '';
+  String _listSearchQuery = '';
+
   ProductOrder _productOrder = ProductOrder.ascending;
+
   bool _creatingList = false;
 
   @override
@@ -177,6 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _listSearchController.dispose();
     super.dispose();
   }
 
@@ -440,8 +447,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         subtitle: const Text('Ver lista de compras'),
         trailing: Icon(Icons.chevron_right, color: colors.primary),
-        onTap: () {
-          context.push('/lists/${list.id}', extra: list.name);
+        onTap: () async {
+          await context.push('/lists/${list.id}', extra: list.name);
+          if (!mounted) return;
+          await context.read<CatalogViewModel>().load();
         },
       ),
     );
@@ -536,6 +545,46 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _listSearchField(int totalResults, int totalLists) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _listSearchController,
+          onChanged: (value) {
+            setState(() {
+              _listSearchQuery = value;
+            });
+          },
+          decoration: InputDecoration(
+            labelText: 'Buscar mis listas',
+            hintText: 'Ej. Compras de la semana',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _listSearchQuery.isNotEmpty
+                ? IconButton(
+                    tooltip: 'Limpiar búsqueda de listas',
+                    onPressed: () {
+                      _listSearchController.clear();
+                      setState(() {
+                        _listSearchQuery = '';
+                      });
+                    },
+                    icon: const Icon(Icons.close),
+                  )
+                : null,
+            filled: true,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          '$totalResults de $totalLists listas',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ],
+    );
+  }
+
   Widget _searchField(int totalResults, int totalProducts) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -623,7 +672,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final vm = context.watch<CatalogViewModel>();
     final colors = Theme.of(context).colorScheme;
-
+    final filteredLists = ListFilter.apply(
+      lists: vm.lists,
+      query: _listSearchQuery,
+    );
     final filteredProducts = ProductFilter.apply(
       products: vm.products,
       query: _searchQuery,
@@ -762,36 +814,55 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                             const SizedBox(height: 28),
+                           
 
-                            _sectionTitle(
-                              'Mis listas de compras',
+                          _sectionTitle(
+                            'Mis listas de compras',
+                            vm.lists.length,
+                          ),
+                          const SizedBox(height: 14),
+
+                          if (vm.lists.isNotEmpty) ...[
+                            _listSearchField(
+                              filteredLists.length,
                               vm.lists.length,
                             ),
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
+                          ],
 
-                            if (vm.lists.isEmpty)
-                              _emptyState(
-                                icon: Icons.shopping_cart_outlined,
-                                title: 'Todavía no tienes listas',
-                                message:
-                                    'Crea tu primera lista y empieza '
-                                    'a organizar tus compras.',
-                                actionLabel: 'Crear lista',
-                                onAction: _creatingList ? null : _newList,
-                              )
-                            else
-                              Wrap(
-                                spacing: 12,
-                                runSpacing: 12,
-                                children: vm.lists.map((list) {
-                                  return SizedBox(
-                                    width: listWidth,
-                                    child: _listCard(list),
-                                  );
-                                }).toList(),
-                              ),
+                          if (vm.lists.isEmpty)
+                            _emptyState(
+                              icon: Icons.shopping_cart_outlined,
+                              title: 'Todavía no tienes listas',
+                              message: 'Presiona Nueva lista para comenzar '
+                                  'a organizar tus compras.',
+                            )
+                          else if (filteredLists.isEmpty)
+                            _emptyState(
+                              icon: Icons.search_off,
+                              title: 'No se encontraron listas',
+                              message: 'Intenta buscar con otro nombre.',
+                              actionLabel: 'Limpiar búsqueda',
+                              onAction: () {
+                                _listSearchController.clear();
+                                setState(() {
+                                  _listSearchQuery = '';
+                                });
+                              },
+                            )
+                          else
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              children: filteredLists.map((list) {
+                                return SizedBox(
+                                  width: listWidth,
+                                  child: _listCard(list),
+                                );
+                              }).toList(),
+                            ),
 
-                            const SizedBox(height: 28),
+                          const SizedBox(height: 28),
 
                             _sectionTitle(
                               'Catálogo de productos',
