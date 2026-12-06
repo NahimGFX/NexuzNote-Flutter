@@ -190,88 +190,26 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _newList() async {
     if (_creatingList) return;
 
-    final formKey = GlobalKey<FormState>();
-    String listName = '';
-
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          icon: const Icon(Icons.shopping_cart_outlined),
-          title: const Text('Nueva lista de compras'),
-          content: Form(
-            key: formKey,
-            child: TextFormField(
-              autofocus: true,
-              maxLength: 60,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nombre de la lista',
-                hintText: 'Ej. Compras de la semana',
-                prefixIcon: Icon(Icons.edit_outlined),
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (value) {
-                listName = value.trim();
-              },
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Ingresa un nombre para la lista';
-                }
-
-                return null;
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(dialogContext, listName);
-                }
-              },
-              child: const Text('Crear lista'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (!mounted || name == null || name.isEmpty) {
-      return;
-    }
-
-    setState(() {
-      _creatingList = true;
-    });
-
-    final vm = context.read<CatalogViewModel>();
+    setState(() => _creatingList = true);
 
     try {
-      await vm.createList(name);
+      final created = await context.push<bool>('/lists/new');
+
+      if (!mounted || created != true) return;
+
+      final catalog = context.read<CatalogViewModel>();
+      await catalog.load();
 
       if (!mounted) return;
 
-      if (vm.error != null) {
-        _showMessage('Lista creada. No se pudo actualizar el cat├ílogo.');
+      if (catalog.error != null) {
+        _showMessage('Lista creada. No se pudieron actualizar los datos.');
       } else {
         _showMessage('Lista creada correctamente.');
       }
-    } catch (error) {
-      if (mounted) {
-        _showMessage('No se pudo crear la lista: $error');
-      }
     } finally {
       if (mounted) {
-        setState(() {
-          _creatingList = false;
-        });
+        setState(() => _creatingList = false);
       }
     }
   }

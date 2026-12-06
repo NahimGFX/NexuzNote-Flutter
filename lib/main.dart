@@ -8,6 +8,9 @@ import 'presentation/screens.dart';
 import 'presentation/add_product_screen.dart';
 import 'presentation/view_models.dart';
 
+import 'presentation/create_list/create_list_screen.dart';
+import 'presentation/create_list/create_list_view_model.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -27,14 +30,9 @@ Future<void> main() async {
         Provider.value(value: api),
         Provider.value(value: repository),
         ChangeNotifierProvider.value(value: session),
-        ChangeNotifierProvider(
-          create: (_) => CatalogViewModel(repository),
-        ),
+        ChangeNotifierProvider(create: (_) => CatalogViewModel(repository)),
       ],
-      child: NexusNoteApp(
-        session: session,
-        configured: api.configured,
-      ),
+      child: NexusNoteApp(session: session, configured: api.configured),
     ),
   );
 }
@@ -74,19 +72,26 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
     routes: [
       GoRoute(
         path: '/login',
-        builder: (context, state) =>
-            const SignInScreen(createAccount: false),
+        builder: (context, state) => const SignInScreen(createAccount: false),
       ),
 
       GoRoute(
         path: '/signup',
-        builder: (context, state) =>
-            const SignInScreen(createAccount: true),
+        builder: (context, state) => const SignInScreen(createAccount: true),
       ),
 
+      GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
+
       GoRoute(
-        path: '/',
-        builder: (context, state) => const HomeScreen(),
+        path: '/lists/new',
+        builder: (context, state) {
+          final repository = context.read<NexusRepository>();
+
+          return ChangeNotifierProvider(
+            create: (_) => CreateListViewModel(repository),
+            child: const CreateListScreen(),
+          );
+        },
       ),
 
       GoRoute(
@@ -98,12 +103,8 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
           final repository = context.read<NexusRepository>();
 
           return ChangeNotifierProvider(
-            create: (_) =>
-                ListDetailViewModel(repository)..load(listId),
-            child: ListDetailScreen(
-              listId: listId,
-              listName: listName,
-            ),
+            create: (_) => ListDetailViewModel(repository)..load(listId),
+            child: ListDetailScreen(listId: listId, listName: listName),
           );
         },
       ),
@@ -113,9 +114,7 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
         builder: (context, state) {
           final listId = state.extra as String;
 
-          return AddProductScreen(
-            listId: listId,
-          );
+          return AddProductScreen(listId: listId);
         },
       ),
     ],
@@ -140,9 +139,7 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
           elevation: 0,
           margin: EdgeInsets.only(bottom: 10),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(
-              Radius.circular(16),
-            ),
+            borderRadius: BorderRadius.all(Radius.circular(16)),
           ),
         ),
       ),
