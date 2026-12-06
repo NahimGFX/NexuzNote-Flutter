@@ -295,6 +295,20 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _refreshCatalog() async {
+    final vm = context.read<CatalogViewModel>();
+
+    if (vm.loading || vm.saving || _creatingList) return;
+
+    await vm.load();
+
+    if (!mounted) return;
+
+    if (vm.error == null) {
+      _showMessage('Datos actualizados correctamente.');
+    }
+  }
+
   Widget _welcomeCard() {
     return Container(
       width: double.infinity,
@@ -700,7 +714,9 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: 'Actualizar datos',
-            onPressed: vm.loading || _creatingList ? null : vm.load,
+            onPressed: vm.loading || vm.saving || _creatingList
+                ? null
+                : _refreshCatalog,
             icon: const Icon(Icons.refresh),
           ),
           IconButton(
@@ -711,18 +727,19 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 8),
         ],
       ),
+
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: vm.loading || vm.error != null || _creatingList
+        onPressed: vm.loading || vm.saving || vm.error != null || _creatingList
             ? null
             : _newList,
-        icon: _creatingList
+        icon: _creatingList || vm.saving
             ? const SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : const Icon(Icons.add),
-        label: Text(_creatingList ? 'Creando...' : 'Nueva lista'),
+        label: Text(_creatingList || vm.saving ? 'Creando...' : 'Nueva lista'),
       ),
       body: SafeArea(
         child: RefreshIndicator(
