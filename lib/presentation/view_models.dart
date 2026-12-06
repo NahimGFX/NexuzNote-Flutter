@@ -161,4 +161,20 @@ class ListDetailViewModel extends ChangeNotifier {
     await repository.markPurchased(itemId, purchased);
     await load(listId);
   }
+  Future<void> updateItemQuantity(
+    String listId,
+    String itemId,
+    int quantity,
+  ) async {
+    await repository.updateItemQuantity(itemId, quantity);
+    await load(listId);
+  }
+
+  Future<void> deleteItem(
+    String listId,
+    String itemId,
+  ) async {
+    await repository.deleteItem(itemId);
+    await load(listId);
+  }
 }

@@ -72,9 +72,10 @@ class _SignInScreenState extends State<SignInScreen> {
                         labelText: 'Correo electrónico',
                         prefixIcon: Icon(Icons.email_outlined),
                       ),
-                      validator: (value) => value != null && value.contains('@')
-                          ? null
-                          : 'Ingresa un correo válido',
+                      validator: (value) =>
+                          value != null && value.contains('@')
+                              ? null
+                              : 'Ingresa un correo válido',
                     ),
                     const SizedBox(height: 14),
                     TextFormField(
@@ -85,9 +86,10 @@ class _SignInScreenState extends State<SignInScreen> {
                         labelText: 'Contraseña',
                         prefixIcon: Icon(Icons.lock_outline),
                       ),
-                      validator: (value) => value != null && value.length >= 6
-                          ? null
-                          : 'Usa al menos 6 caracteres',
+                      validator: (value) =>
+                          value != null && value.length >= 6
+                              ? null
+                              : 'Usa al menos 6 caracteres',
                     ),
                     if (vm.error != null)
                       Padding(
@@ -173,11 +175,23 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
 
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => context.read<CatalogViewModel>().load(),
+    );
+  }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<CatalogViewModel>().load();
       }
     });
+    }
+    controller.dispose();
+  }
+
+  void _showError(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text)),
+    );
   }
 
   @override
@@ -367,6 +381,20 @@ class _HomeScreenState extends State<HomeScreen> {
     size: 38,
   ),
 )
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('NexusNote'),
+        actions: [
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            onPressed: () async {
+              await context.read<SessionViewModel>().signOut();
+
+              if (context.mounted) {
+                context.go('/login');
+              }
+            },
+            icon: const Icon(Icons.logout),
           ),
         ],
       ),
@@ -411,6 +439,100 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 4),
             Text(title, style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 6),
+            const Text('Consulta tus productos y listas desde la nube.'),
+            const SizedBox(height: 24),
+
+            if (vm.loading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(32),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+
+            if (vm.error != null)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.cloud_off_outlined, size: 36),
+                      const SizedBox(height: 8),
+                      Text(
+                        'No se pudieron cargar los datos: ${vm.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                      TextButton.icon(
+                        onPressed: vm.load,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Reintentar'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+            if (!vm.loading && vm.error == null) ...[
+              Text(
+                'Mis listas (${vm.lists.length})',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+
+              if (vm.lists.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text(
+                      'Aún no hay listas. Crea una para comenzar.',
+                    ),
+                  ),
+                ),
+
+              if (wide)
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: vm.lists
+                      .map(
+                        (list) => SizedBox(
+                          width: 320,
+                          child: _listCard(list),
+                        ),
+                      )
+                      .toList(),
+                )
+              else
+                ...vm.lists.map(_listCard),
+
+              const SizedBox(height: 28),
+
+              Text(
+                'Productos',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+
+              if (vm.products.isEmpty)
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text(
+                      'No hay productos en el catálogo remoto.',
+                    ),
+                  ),
+                ),
+
+              if (wide)
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: vm.products.map(_productCard).toList(),
+                )
+              else
+                ...vm.products.map(_productCard),
+            ],
           ],
         ),
       ),
@@ -469,6 +591,16 @@ class _HomeScreenState extends State<HomeScreen> {
           if (!mounted) return;
           await context.read<CatalogViewModel>().load();
         },
+        leading: CircleAvatar(
+          child: Text(list.icon),
+        ),
+        title: Text(list.name),
+        subtitle: const Text('Lista de compras'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(
+          '/lists/${list.id}',
+          extra: list.name,
+        ),
       ),
     );
   }
@@ -994,10 +1126,17 @@ Widget _productCard(Product product) {
             ],
           ),
         ),
+      child: ListTile(
+        leading: Text(
+          product.emoji,
+          style: const TextStyle(fontSize: 24),
+        ),
+        title: Text(product.name),
+        subtitle: const Text('Producto del catálogo'),
       ),
     );
   }
-}
+
 
 class ListDetailScreen extends StatefulWidget {
   const ListDetailScreen({
@@ -1018,85 +1157,14 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     return context.read<ListDetailViewModel>().load(widget.listId);
   }
 
-  Future<void> _add() async {
-    final catalog = context.read<CatalogViewModel>();
-
-    if (catalog.products.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No hay productos remotos para agregar.')),
-      );
-      return;
-    }
-
-    Product selected = catalog.products.first;
-    final quantityController = TextEditingController(text: '1');
-
-    final result = await showDialog<(Product, int)>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, refresh) => AlertDialog(
-          title: const Text('Agregar producto'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<Product>(
-                initialValue: selected,
-                items: catalog.products
-                    .map(
-                      (product) => DropdownMenuItem(
-                        value: product,
-                        child: Text(product.name),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (value) {
-                  if (value != null) {
-                    refresh(() => selected = value);
-                  }
-                },
-                decoration: const InputDecoration(labelText: 'Producto'),
-              ),
-              TextField(
-                controller: quantityController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Cantidad'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final quantity = int.tryParse(quantityController.text);
-                if (quantity != null && quantity > 0) {
-                  Navigator.pop(dialogContext, (selected, quantity));
-                }
-              },
-              child: const Text('Agregar'),
-            ),
-          ],
-        ),
-      ),
+  Future<void> _openAddProduct() async {
+    final result = await context.push(
+      '/add-product',
+      extra: widget.listId,
     );
 
-    quantityController.dispose();
-
-    if (!mounted || result == null) {
-      return;
-    }
-
-    final viewModel = context.read<ListDetailViewModel>();
-    final messenger = ScaffoldMessenger.of(context);
-
-    try {
-      await viewModel.addItem(widget.listId, result.$1.id, result.$2);
-    } catch (error) {
-      if (mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(error.toString())));
-      }
+    if (result == true && mounted) {
+      await _load();
     }
   }
 
@@ -1105,75 +1173,219 @@ class _ListDetailScreenState extends State<ListDetailScreen> {
     final vm = context.watch<ListDetailViewModel>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.listName)),
+      appBar: AppBar(
+        title: Text(widget.listName),
+      ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _add,
+        onPressed: _openAddProduct,
         icon: const Icon(Icons.add),
         label: const Text('Agregar'),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: vm.loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(
+                child: CircularProgressIndicator(),
+              )
             : vm.error != null
-            ? ListView(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      children: [
-                        const Icon(Icons.cloud_off),
-                        Text('Error: ${vm.error}'),
-                        TextButton(
-                          onPressed: _load,
-                          child: const Text('Reintentar'),
+                ? ListView(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.cloud_off),
+                            Text('Error: ${vm.error}'),
+                            TextButton(
+                              onPressed: _load,
+                              child: const Text('Reintentar'),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            : vm.items.isEmpty
-            ? ListView(
-                children: const [
-                  SizedBox(
-                    height: 240,
-                    child: Center(
-                      child: Text('Esta lista aún no tiene productos.'),
-                    ),
-                  ),
-                ],
-              )
-            : ListView.builder(
-                itemCount: vm.items.length,
-                itemBuilder: (context, index) {
-                  final item = vm.items[index];
+                      ),
+                    ],
+                  )
+                : vm.items.isEmpty
+                    ? ListView(
+                        children: const [
+                          SizedBox(
+                            height: 240,
+                            child: Center(
+                              child: Text(
+                                'Esta lista aún no tiene productos.',
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.builder(
+                        itemCount: vm.items.length,
+                        itemBuilder: (context, index) {
+                          final item = vm.items[index];
 
-                  return CheckboxListTile(
-                    value: item.purchased,
-                    title: Text(item.productName),
-                    subtitle: Text('Cantidad: ${item.quantity}'),
-                    onChanged: (value) async {
-                      final viewModel = context.read<ListDetailViewModel>();
-                      final messenger = ScaffoldMessenger.of(context);
+                          return Card(
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 5,
+                            ),
+                            child: ListTile(
+                              leading: Checkbox(
+                                value: item.purchased,
+                                onChanged: (value) async {
+                                  try {
+                                    await context.read<ListDetailViewModel>().markPurchased(
+                                      widget.listId,
+                                      item.id,
+                                      value ?? false,
+                                    );
+                                  } catch (error) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(error.toString())),
+                                      );
+                                    }
+                                  }
+                                },
+                              ),
+                              title: Text(
+                                item.productName,
+                                style: TextStyle(
+                                  decoration: item.purchased
+                                      ? TextDecoration.lineThrough
+                                      : TextDecoration.none,
+                                ),
+                              ),
+                              subtitle: Text('Cantidad: ${item.quantity}'),
+                              trailing: PopupMenuButton<String>(
+                                tooltip: 'Opciones del producto',
+                                onSelected: (option) async {
+                                  final viewModel = context.read<ListDetailViewModel>();
 
-                      try {
-                        await viewModel.markPurchased(
-                          widget.listId,
-                          item.id,
-                          value ?? false,
-                        );
-                      } catch (error) {
-                        if (mounted) {
-                          messenger.showSnackBar(
-                            SnackBar(content: Text(error.toString())),
+                                  if (option == 'edit') {
+                                    final controller = TextEditingController(
+                                      text: item.quantity.toString(),
+                                    );
+
+                                    final newQuantity = await showDialog<int>(
+                                      context: context,
+                                      builder: (dialogContext) => AlertDialog(
+                                        title: const Text('Editar cantidad'),
+                                        content: TextField(
+                                          controller: controller,
+                                          keyboardType: TextInputType.number,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Nueva cantidad',
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(dialogContext),
+                                            child: const Text('Cancelar'),
+                                          ),
+                                          FilledButton(
+                                            onPressed: () {
+                                              final value = int.tryParse(controller.text);
+                                              if (value != null && value > 0) {
+                                                Navigator.pop(dialogContext, value);
+                                              }
+                                            },
+                                            child: const Text('Guardar'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+
+                                    controller.dispose();
+
+                                    if (newQuantity != null && mounted) {
+                                      try {
+                                        await viewModel.updateItemQuantity(
+                                          widget.listId,
+                                          item.id,
+                                          newQuantity,
+                                        );
+                                      } catch (error) {
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text(error.toString())),
+                                          );
+                                        }
+                                      }
+                                    }
+                                  }
+
+                                  if (option == 'delete') {
+                                    final confirm = await showDialog<bool>(
+                                      context: context,
+                                      builder: (dialogContext) => AlertDialog(
+                                        title: const Text('Eliminar producto'),
+                                        content: Text(
+                                          '¿Deseas eliminar ${item.productName} de esta lista?',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.pop(dialogContext, false),
+                                            child: const Text('Cancelar'),
+                                          ),
+                                          FilledButton(
+                                            onPressed: () => Navigator.pop(dialogContext, true),
+                                            child: const Text('Eliminar'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+
+                                    if (confirm == true && mounted) {
+                                      try {
+                                        await viewModel.deleteItem(
+                                          widget.listId,
+                                          item.id,
+                                        );
+
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Producto eliminado correctamente.'),
+                                            ),
+                                          );
+                                        }
+                                      } catch (error) {
+                                        if (mounted) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(content: Text(error.toString())),
+                                          );
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'edit',
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.edit_outlined),
+                                        SizedBox(width: 10),
+                                        Text('Editar cantidad'),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'delete',
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.delete_outline, color: Colors.red),
+                                        SizedBox(width: 10),
+                                        Text('Eliminar producto'),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           );
-                        }
-                      }
-                    },
-                  );
-                },
-              ),
+                        },
+                      ),
       ),
     );
   }
