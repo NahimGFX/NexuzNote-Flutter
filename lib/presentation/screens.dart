@@ -785,9 +785,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             _emptyState(
                               icon: Icons.cloud_off_outlined,
                               title: 'No se pudieron cargar los datos',
-                              message:
-                                  'Comprueba tu conexión a internet '
-                                  'e inténtalo nuevamente.',
+                              message: vm.error!,
                               actionLabel: 'Reintentar',
                               onAction: vm.load,
                             )
@@ -814,55 +812,55 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                             const SizedBox(height: 28),
-                           
 
-                          _sectionTitle(
-                            'Mis listas de compras',
-                            vm.lists.length,
-                          ),
-                          const SizedBox(height: 14),
-
-                          if (vm.lists.isNotEmpty) ...[
-                            _listSearchField(
-                              filteredLists.length,
+                            _sectionTitle(
+                              'Mis listas de compras',
                               vm.lists.length,
                             ),
-                            const SizedBox(height: 16),
-                          ],
+                            const SizedBox(height: 14),
 
-                          if (vm.lists.isEmpty)
-                            _emptyState(
-                              icon: Icons.shopping_cart_outlined,
-                              title: 'Todavía no tienes listas',
-                              message: 'Presiona Nueva lista para comenzar '
-                                  'a organizar tus compras.',
-                            )
-                          else if (filteredLists.isEmpty)
-                            _emptyState(
-                              icon: Icons.search_off,
-                              title: 'No se encontraron listas',
-                              message: 'Intenta buscar con otro nombre.',
-                              actionLabel: 'Limpiar búsqueda',
-                              onAction: () {
-                                _listSearchController.clear();
-                                setState(() {
-                                  _listSearchQuery = '';
-                                });
-                              },
-                            )
-                          else
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: filteredLists.map((list) {
-                                return SizedBox(
-                                  width: listWidth,
-                                  child: _listCard(list),
-                                );
-                              }).toList(),
-                            ),
+                            if (vm.lists.isNotEmpty) ...[
+                              _listSearchField(
+                                filteredLists.length,
+                                vm.lists.length,
+                              ),
+                              const SizedBox(height: 16),
+                            ],
 
-                          const SizedBox(height: 28),
+                            if (vm.lists.isEmpty)
+                              _emptyState(
+                                icon: Icons.shopping_cart_outlined,
+                                title: 'Todavía no tienes listas',
+                                message:
+                                    'Presiona Nueva lista para comenzar '
+                                    'a organizar tus compras.',
+                              )
+                            else if (filteredLists.isEmpty)
+                              _emptyState(
+                                icon: Icons.search_off,
+                                title: 'No se encontraron listas',
+                                message: 'Intenta buscar con otro nombre.',
+                                actionLabel: 'Limpiar búsqueda',
+                                onAction: () {
+                                  _listSearchController.clear();
+                                  setState(() {
+                                    _listSearchQuery = '';
+                                  });
+                                },
+                              )
+                            else
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: filteredLists.map((list) {
+                                  return SizedBox(
+                                    width: listWidth,
+                                    child: _listCard(list),
+                                  );
+                                }).toList(),
+                              ),
+
+                            const SizedBox(height: 28),
 
                             _sectionTitle(
                               'Catálogo de productos',
