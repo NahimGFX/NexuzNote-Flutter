@@ -4,8 +4,8 @@ import '../../../data/catalog_error.dart';
 import '../../../domain/repositories/nexus_repository_contract.dart';
 import '../../../domain/models.dart';
 
-class CatalogViewModel extends ChangeNotifier {
-  CatalogViewModel(this.repository);
+class HomeViewModel extends ChangeNotifier {
+  HomeViewModel(this.repository);
 
   final NexusRepositoryContract repository;
 

@@ -7,8 +7,8 @@ import 'data/repository.dart';
 import 'domain/repositories/nexus_repository_contract.dart';
 import 'features/auth/presentation/session_view_model.dart';
 import 'features/auth/presentation/sign_in_screen.dart';
-import 'features/catalog/presentation/catalog_view_model.dart';
-import 'features/catalog/presentation/home_screen.dart';
+import 'features/home/presentation/home_view_model.dart';
+import 'features/home/presentation/home_screen.dart';
 import 'features/lists/presentation/list_detail_screen.dart';
 import 'features/lists/presentation/list_detail_view_model.dart';
 import 'features/lists/presentation/create_list/create_list_screen.dart';
@@ -35,7 +35,7 @@ Future<void> main() async {
         Provider.value(value: api),
         Provider<NexusRepositoryContract>.value(value: repository),
         ChangeNotifierProvider.value(value: session),
-        ChangeNotifierProvider(create: (_) => CatalogViewModel(repository)),
+        ChangeNotifierProvider(create: (_) => HomeViewModel(repository)),
       ],
       child: NexusNoteApp(session: session, configured: api.configured),
     ),

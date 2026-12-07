@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import '../../../domain/catalog/list_filter.dart';
+import '../../../domain/lists/list_filter.dart';
 import '../../../domain/models.dart';
 import '../../auth/presentation/session_view_model.dart';
-import 'catalog_view_model.dart';
+import 'home_view_model.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,7 +23,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<CatalogViewModel>().load();
+      if (mounted) context.read<HomeViewModel>().load();
     });
   }
 
@@ -39,7 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final created = await context.push<bool>('/lists/new');
       if (!mounted || created != true) return;
-      final catalog = context.read<CatalogViewModel>();
+      final catalog = context.read<HomeViewModel>();
       await catalog.load();
       if (!mounted) return;
       _showMessage(
@@ -68,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openList(ShoppingList list) async {
     await context.push('/lists/${list.id}', extra: list.name);
-    if (mounted) await context.read<CatalogViewModel>().load();
+    if (mounted) await context.read<HomeViewModel>().load();
   }
 
   Future<void> _editList(ShoppingList list) async {
@@ -101,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (name == null || !mounted) return;
 
     try {
-      await context.read<CatalogViewModel>().updateList(list.id, name);
+      await context.read<HomeViewModel>().updateList(list.id, name);
       if (mounted) _showMessage('Lista actualizada correctamente.');
     } catch (error) {
       if (mounted) {
@@ -136,7 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await context.read<CatalogViewModel>().deleteList(list.id);
+      await context.read<HomeViewModel>().deleteList(list.id);
       if (mounted) _showMessage('Lista eliminada.');
     } catch (error) {
       if (mounted) {
@@ -295,7 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final vm = context.watch<CatalogViewModel>();
+    final vm = context.watch<HomeViewModel>();
     final colors = Theme.of(context).colorScheme;
     final filteredLists = ListFilter.apply(
       lists: vm.lists,

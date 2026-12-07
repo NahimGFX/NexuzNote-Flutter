@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexusnote/domain/models.dart';
-import 'package:nexusnote/domain/catalog/list_filter.dart';
+import 'package:nexusnote/domain/lists/list_filter.dart';
 
 void main() {
   const lists = [

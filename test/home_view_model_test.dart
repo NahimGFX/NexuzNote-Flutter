@@ -33,7 +33,7 @@ class FakeNexusRepository extends NexusRepository {
     return List<ShoppingList>.of(fakeLists);
   }
 
-   @override
+  @override
   Future<void> createList(String name, {String icon = '🛒'}) async {
     fakeLists.add(
       ShoppingList(id: '${fakeLists.length + 1}', name: name, icon: icon),
@@ -43,11 +43,11 @@ class FakeNexusRepository extends NexusRepository {
 
 void main() {
   late FakeNexusRepository repository;
-  late CatalogViewModel viewModel;
+  late HomeViewModel viewModel;
 
   setUp(() {
     repository = FakeNexusRepository();
-    viewModel = CatalogViewModel(repository);
+    viewModel = HomeViewModel(repository);
   });
 
   tearDown(() {
@@ -55,7 +55,7 @@ void main() {
     repository.api.dio.close();
   });
 
-  group('CatalogViewModel', () {
+  group('HomeViewModel', () {
     test('Carga correctamente productos y listas', () async {
       await viewModel.load();
 
@@ -82,7 +82,7 @@ void main() {
       expect(viewModel.products.length, 2);
     });
 
-    test('Crea una lista y actualiza el catálogo', () async {
+    test('Crea una lista y actualiza las listas', () async {
       await viewModel.load();
       await viewModel.createList('Compras del mes');
 
