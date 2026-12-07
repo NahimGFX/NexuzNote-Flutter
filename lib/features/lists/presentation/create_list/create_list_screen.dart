@@ -61,6 +61,43 @@ class _CreateListScreenState extends State<CreateListScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 22),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 80,
+                          height: 80,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: theme.colorScheme.primary.withValues(
+                                alpha: 0.3,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            viewModel.selectedIcon,
+                            style: const TextStyle(fontSize: 38),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Personaliza tu lista',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
                   TextField(
                     controller: _nameController,
                     enabled: !viewModel.isSaving,
@@ -72,7 +109,13 @@ class _CreateListScreenState extends State<CreateListScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Text('Icono de la lista', style: theme.textTheme.titleMedium),
+                  Text(
+                    'ELIGE UN ÍCONO',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,

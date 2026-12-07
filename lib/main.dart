@@ -136,19 +136,64 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
       debugShowCheckedModeBanner: false,
       routerConfig: router,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xff39745a),
-          brightness: Brightness.light,
+        colorScheme: const ColorScheme.light(
+          primary: Color(0xFF2E7D32),
+          onPrimary: Colors.white,
+          primaryContainer: Color(0xFFE8F5E9),
+          onPrimaryContainer: Color(0xFF212121),
+          secondary: Color(0xFF2E7D32),
+          onSecondary: Colors.white,
+          secondaryContainer: Color(0xFFE8F5E9),
+          onSecondaryContainer: Color(0xFF212121),
+          surface: Colors.white,
+          onSurface: Color(0xFF212121),
+          surfaceContainerLow: Color(0xFFF5F5F5),
+          outline: Color(0xFFE0E0E0),
+          outlineVariant: Color(0xFFE0E0E0),
+          error: Color(0xFFB3261E),
+          onError: Colors.white,
         ),
+        scaffoldBackgroundColor: const Color(0xFFFAFAFA),
         useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.white,
+          foregroundColor: Color(0xFF212121),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide(color: Color(0xFFE0E0E0)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide(color: Color(0xFFE0E0E0)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide(color: Color(0xFF2E7D32), width: 1.5),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(14)),
+            ),
+          ),
         ),
         cardTheme: const CardThemeData(
           elevation: 0,
-          margin: EdgeInsets.only(bottom: 10),
+          margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(16)),
+            borderRadius: BorderRadius.all(Radius.circular(18)),
           ),
         ),
       ),
