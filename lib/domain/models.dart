@@ -1,29 +1,18 @@
 class Product {
-  const Product({
-    required this.id,
-    required this.name,
-    this.emoji = '🛒',
-    this.imageUrl,
-  });
+  const Product({required this.id, required this.name, this.emoji = '🛒'});
 
   final String id;
   final String name;
   final String emoji;
-  final String? imageUrl;
   factory Product.fromJson(Map<String, dynamic> json) => Product(
     id: '${json['id']}',
     name: '${json['name']}',
     emoji: '${json['emoji'] ?? '🛒'}',
-    imageUrl: json['image_url'] as String?,
   );
 }
 
 class ShoppingList {
-  const ShoppingList({
-    required this.id,
-    required this.name,
-    this.icon = '🛒',
-  });
+  const ShoppingList({required this.id, required this.name, this.icon = '🛒'});
 
   final String id;
   final String name;

@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-import '../../data/repository.dart';
+import 'package:nexusnote/domain/repositories/nexus_repository_contract.dart';
 
 class CreateListViewModel extends ChangeNotifier {
   CreateListViewModel(this._repository);
 
-  final NexusRepository _repository;
+  final NexusRepositoryContract _repository;
 
   String selectedIcon = '🛒';
   bool isSaving = false;

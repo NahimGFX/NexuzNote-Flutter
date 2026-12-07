@@ -5,24 +5,27 @@ Aplicación Android Flutter para administrar productos, listas de compras y prod
 ## Preparar Supabase
 
 1. Crea un proyecto Supabase y activa Email/Password en Authentication.
-2. Abre el SQL Editor y ejecuta `supabase/schema.sql`.
-3. En la app registra una cuenta. Si está activada la confirmación por correo, confirma el email y luego inicia sesión.
-4. Ejecuta Flutter con la URL del proyecto y la clave `anon` (publicable), nunca con la `service_role`:
+2. En SQL Editor ejecuta `supabase/schema.sql`.
+3. Inicia sesión y usa los emojis del catálogo para identificar los productos. No requiere Storage ni permisos de cámara/galería.
+4. La configuración local está en `supabase.local.json`, excluido de Git. Inicia la app con:
 
 ```powershell
 flutter pub get
-flutter run --dart-define=SUPABASE_URL=https://TU-PROYECTO.supabase.co --dart-define=SUPABASE_ANON_KEY=TU-CLAVE-ANON
+flutter run --dart-define-from-file=supabase.local.json
 ```
 
-El token de sesión se guarda con `flutter_secure_storage`. No se deben subir claves privadas al repositorio. Las credenciales del proyecto remoto no estaban disponibles al crear esta app, por lo que deben configurarse antes de la demostración.
-
+La clave `sb_publishable` es apta para la app cliente. No uses una clave `sb_secret` o `service_role` en Flutter. La sesión se guarda con `flutter_secure_storage`.
 ## Modelo y rúbrica
 
 - `products`: entidad maestra de productos compartidos.
 - `shopping_lists`: entidad maestra de listas, propiedad del usuario autenticado.
 - `shopping_list_items`: transacción que relaciona una lista con un producto, su cantidad y su estado de compra.
-- `lib/presentation`: pantallas y ViewModels `ChangeNotifier`.
-- `lib/data`: `ApiService` con Dio y repositorio.
+- `lib/features/auth`: registro, inicio de sesión y gestión de sesión.
+- `lib/features/catalog`: consulta y filtros de productos/listas.
+- `lib/features/lists`: listas, detalle, ViewModels y acciones de compra.
+- `lib/features/products`: alta de productos e imágenes con su ViewModel.
+- `lib/data`: `ApiService` con Dio, repositorio y traducción de errores.
+- `lib/presentation`: archivos de exportación para imports existentes.
 - `lib/domain`: modelos.
 - `go_router` protege el inicio, las listas y los detalles con sesión autenticada.
 

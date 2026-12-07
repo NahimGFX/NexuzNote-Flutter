@@ -4,12 +4,17 @@ import 'package:provider/provider.dart';
 
 import 'data/api_service.dart';
 import 'data/repository.dart';
-import 'presentation/screens.dart';
-import 'presentation/add_product_screen.dart';
-import 'presentation/view_models.dart';
-
-import 'presentation/create_list/create_list_screen.dart';
-import 'presentation/create_list/create_list_view_model.dart';
+import 'domain/repositories/nexus_repository_contract.dart';
+import 'features/auth/presentation/session_view_model.dart';
+import 'features/auth/presentation/sign_in_screen.dart';
+import 'features/catalog/presentation/catalog_view_model.dart';
+import 'features/catalog/presentation/home_screen.dart';
+import 'features/lists/presentation/list_detail_screen.dart';
+import 'features/lists/presentation/list_detail_view_model.dart';
+import 'features/lists/presentation/create_list/create_list_screen.dart';
+import 'features/lists/presentation/create_list/create_list_view_model.dart';
+import 'features/products/presentation/add_product_screen.dart';
+import 'features/products/presentation/add_product_view_model.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +25,7 @@ Future<void> main() async {
   );
 
   final repository = NexusRepository(api);
-  final session = SessionViewModel(repository, api);
+  final session = SessionViewModel(repository);
 
   await session.restore();
 
@@ -28,7 +33,7 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         Provider.value(value: api),
-        Provider.value(value: repository),
+        Provider<NexusRepositoryContract>.value(value: repository),
         ChangeNotifierProvider.value(value: session),
         ChangeNotifierProvider(create: (_) => CatalogViewModel(repository)),
       ],
@@ -85,7 +90,7 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
       GoRoute(
         path: '/lists/new',
         builder: (context, state) {
-          final repository = context.read<NexusRepository>();
+          final repository = context.read<NexusRepositoryContract>();
 
           return ChangeNotifierProvider(
             create: (_) => CreateListViewModel(repository),
@@ -100,7 +105,7 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
           final listId = state.pathParameters['id']!;
           final listName = state.extra as String? ?? 'Lista';
 
-          final repository = context.read<NexusRepository>();
+          final repository = context.read<NexusRepositoryContract>();
 
           return ChangeNotifierProvider(
             create: (_) => ListDetailViewModel(repository)..load(listId),
@@ -113,8 +118,12 @@ class _NexusNoteAppState extends State<NexusNoteApp> {
         path: '/add-product',
         builder: (context, state) {
           final listId = state.extra as String;
+          final repository = context.read<NexusRepositoryContract>();
 
-          return AddProductScreen(listId: listId);
+          return ChangeNotifierProvider(
+            create: (_) => AddProductViewModel(repository),
+            child: AddProductScreen(listId: listId),
+          );
         },
       ),
     ],
